@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Niyansh Real Estates | Plots and homes in Rajahmundry</title>
+<meta name="description" content="Plots, villas, apartments and commercial property in and around Rajahmundry.">
+<meta property="og:title" content="Niyansh Real Estates, Rajahmundry">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@700&family=Mukta:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--river:#0f3d3e;--paddy:#2f6b3c;--turmeric:#e3a21a;--paper:#f7f9f6;--ink:#142221}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.5 Mukta,sans-serif}
+h1,h2,h3{font-family:'Bricolage Grotesque',sans-serif;line-height:1.15;margin:.4em 0}
+header{background:var(--river);color:#fff;padding:12px 5%;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+header b{margin-right:auto;font-size:22px}header a{color:#fff;text-decoration:none;padding:6px}
+main{max-width:1100px;margin:auto;padding:20px 5%}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:20px}
+article{background:#fff;border:1px solid #cfdad3;border-top:5px solid var(--paddy);padding:14px}
+img{max-width:100%;aspect-ratio:4/3;object-fit:cover}
+input,select,textarea,button{font:inherit;padding:9px;border:1px solid #9fb2a8;border-radius:4px;max-width:100%}
+button{background:var(--turmeric);border:0;font-weight:600;cursor:pointer}
+form{display:grid;gap:10px;max-width:520px}.row{display:flex;flex-wrap:wrap;gap:8px}
+.scroll{overflow-x:auto}td,th{padding:8px;border-bottom:1px solid #cfdad3;text-align:left}
+footer{background:var(--river);color:#fff;padding:20px 5%;margin-top:40px}
+:focus-visible{outline:3px solid var(--turmeric)}
+html{scroll-behavior:smooth}body{padding-bottom:70px}
+header{position:sticky;top:0;z-index:5}
+.hero{background:var(--river) repeating-linear-gradient(90deg,transparent 0 118px,#ffffff14 118px 120px);color:#fff;padding:56px 24px;border-radius:14px;border-bottom:8px solid var(--turmeric)}
+.hero h1{font-size:clamp(2rem,6vw,3.6rem);max-width:16ch}
+.btn{display:inline-block;background:var(--turmeric);color:var(--ink);padding:11px 18px;border-radius:30px;font-weight:600;text-decoration:none}
+.wa{background:#1f7a45;color:#fff}
+article{border-radius:12px;overflow:hidden}article img{width:100%}
+.noimg{aspect-ratio:4/3;background:#dce8df repeating-linear-gradient(45deg,transparent 0 22px,#2f6b3c33 22px 24px)}
+.lead{background:#e8f0e9;padding:24px;border-radius:14px;margin-top:40px}
+.dock{position:fixed;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));display:flex;gap:8px;z-index:9}
+</style></head><body>
+<header><b>Niyansh Real Estates</b><a href="#">Properties</a><span id="nav"></span></header>
+<main id="app">Loading…</main>
+<div class="dock"><a class="btn" href="tel:+917013795769">Call us</a><a class="btn wa" href="https://wa.me/917013795769" target="_blank" rel="noopener">WhatsApp</a></div>
+<footer>3-121/5, Madhuranagar, Diwancheruvu, Rajahmundry 533296. Open daily, 10 AM to 8 PM.<br>
+<a style="color:#fff" href="tel:+917013795769">+91 70137 95769</a>, <a style="color:#fff" href="tel:+919640928762">+91 96409 28762</a>.
+<a style="color:#fff" href="#privacy">Privacy</a></footer>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+const db=supabase.createClient('YOUR_SUPABASE_URL','YOUR_SUPABASE_ANON_KEY');
+const AGENT_RERA=''; // your AP RERA agent number
+const $=s=>document.querySelector(s), app=$('#app');
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const url=v=>/^https:\/\//.test(v||'')?esc(v):'';
+const money=n=>'₹'+Number(n).toLocaleString('en-IN');
+const opts=(a,s)=>a.map(x=>`<option ${x===s?'selected':''}>${x}</option>`).join('');
+const PLACES=['Diwancheruvu','Rajahmundry City','Morampudi','Bommuru','Rajanagaram','Kovvur'];
+const TYPES=['Open Plot','Villa','Apartment','Commercial'];
+let user=null,admin=false;
+const must=({data,error})=>{if(error){alert(error.message);throw error}return data};
+const val=f=>Object.fromEntries(new FormData(f));
+function onSubmit(sel,fn){$(sel).onsubmit=async e=>{e.preventDefault();const b=e.target.querySelector('button');b.disabled=true;try{await fn(val(e.target),e.target)}finally{b.disabled=false}}}
+
+async function session(){
+  user=(await db.auth.getSession()).data.session?.user||null;admin=false;
+  if(user)admin=must(await db.from('profiles').select('role').eq('id',user.id).single()).role==='admin';
+  $('#nav').innerHTML=user?`<a href="#${admin?'admin':'mine'}">${admin?'Admin':'My enquiries'}</a><a href="#logout">Log out</a>`:'<a href="#login">Log in or sign up</a>';
+}
+const wa=t=>`<a class="btn wa" target="_blank" rel="noopener" href="https://wa.me/917013795769?text=${encodeURIComponent('Hello, I am interested in '+t)}">Ask on WhatsApp</a>`;
+const leadForm=title=>`<section class="lead" id="lead"><h2>${title}</h2><p>Tell us what you need and we will call you back.</p><form id="f">
+<input name="name" required maxlength="100" placeholder="Your name"><input name="phone" type="tel" required pattern="[0-9+ ]{10,15}" placeholder="Phone number">
+<select name="interest"><option value="">Looking for</option>${opts([...TYPES,'Selling my property'])}</select>
+<select name="area"><option value="">Preferred area</option>${opts(PLACES)}</select>
+<select name="budget"><option value="">Budget</option>${opts(['Under ₹25 lakh','₹25 to 50 lakh','₹50 lakh to 1 crore','Above ₹1 crore'])}</select>
+<label>Preferred site visit date <input name="visit_date" type="date"></label>
+<textarea name="message" maxlength="1000" placeholder="Anything else?"></textarea>
+<label><input type="checkbox" required> Niyansh may contact me and store these details</label><button>Request a call back</button></form></section>`;
+function bindLead(property_id){onSubmit('#f',async(v,f)=>{must(await db.from('enquiries').insert({...v,visit_date:v.visit_date||null,property_id,consent:true}));f.innerHTML='<p><b>Thank you. We have your request.</b></p>'})}
+async function home(){
+  const all=must(await db.from('properties').select('*').order('created_at',{ascending:false}));
+  app.innerHTML=`<section class="hero"><h1>Own your piece of the Godavari region</h1><p>Plots, villas, apartments and commercial property in and around Rajahmundry.</p>
+  <button onclick="document.getElementById('list').scrollIntoView()">See properties</button> <button onclick="document.getElementById('lead').scrollIntoView()">Book a site visit</button></section><h2 id="list">Properties</h2>${AGENT_RERA?`<p>AP RERA agent: ${esc(AGENT_RERA)}</p>`:''}
+  <div class="row"><select id="l"><option value="">All locations</option>${opts(PLACES)}</select>
+  <select id="t"><option value="">All types</option>${opts(TYPES)}</select><input id="m" type="number" placeholder="Maximum price (₹)"></div><p></p><div class="grid" id="g"></div>
+  <h2>How buying with us works</h2><ol><li>Tell us your budget and area.</li><li>Visit the shortlisted sites.</li><li>Check the documents and approvals.</li><li>Register the property.</li></ol>${leadForm('Book a free site visit')}`;
+  bindLead(null);
+  const draw=()=>{const l=$('#l').value,t=$('#t').value,m=+$('#m').value;
+    $('#g').innerHTML=all.filter(p=>(!l||p.locality===l)&&(!t||p.category===t)&&(!m||p.price<=m)).map(p=>`<article>${url(p.photos[0])?`<img src="${url(p.photos[0])}" alt="${esc(p.title)}">`:'<div class="noimg"></div>'}
+    <h3><a href="#p${p.id}">${esc(p.title)}</a></h3><b>${p.sold?'Sold':money(p.price)}</b><div>${esc(p.locality)}, ${esc(p.size)}</div><p>${p.sold?'':wa(p.title)}</p></article>`).join('')||'<p>No matching properties. Call us for more options.</p>'};
+  ['#l','#t','#m'].forEach(s=>$(s).oninput=draw);draw();
+}
+async function detail(id){
+  const p=must(await db.from('properties').select('*').eq('id',id).single());
+  app.innerHTML=`<h1>${esc(p.title)}</h1><h2>${p.sold?'Sold':money(p.price)}</h2><p>${esc(p.category)} in ${esc(p.locality)}, ${esc(p.size)}</p>
+  <div class="grid">${p.photos.map(u=>`<img src="${url(u)}" alt="">`).join('')}</div><p>${esc(p.description)}</p>
+  <p>Approval: ${esc(p.approval)||'Ask us'}<br>RERA number: ${esc(p.rera_no)||'Ask us'}</p>${url(p.map_url)?`<p><a href="${url(p.map_url)}" target="_blank" rel="noopener">Open in Maps</a></p>`:''}
+  ${p.sold?'':wa(p.title)+leadForm('Interested in this property?')}`;
+  if(!p.sold)bindLead(p.id);
+}
+function login(){
+  app.innerHTML=`<h1>Log in</h1><form id="in"><input name="email" type="email" required placeholder="Email"><input name="password" type="password" required placeholder="Password"><button>Log in</button></form>
+  <h2>New customer? Sign up</h2><form id="up"><input name="full_name" required placeholder="Full name"><input name="phone" type="tel" required placeholder="Phone"><input name="email" type="email" required placeholder="Email"><input name="password" type="password" minlength="8" required placeholder="Password (8 or more characters)"><button>Create account</button></form>`;
+  onSubmit('#in',async v=>{must(await db.auth.signInWithPassword(v));await session();location.hash=admin?'admin':''});
+  onSubmit('#up',async({email,password,...data})=>{must(await db.auth.signUp({email,password,options:{data}}));alert('Check your email to confirm your account, then log in.')});
+}
+async function enquiries(){
+  const rows=must(await db.from('enquiries').select('*,properties(title)').order('created_at',{ascending:false}));
+  return `<div class="scroll"><table><tr><th>Date<th>Property<th>Name<th>Phone<th>Looking for<th>Area<th>Budget<th>Visit<th>Message<th>Status</tr>${rows.map(r=>`<tr><td>${new Date(r.created_at).toLocaleDateString('en-IN')}<td>${esc(r.properties?.title)}<td>${esc(r.name)}<td>${esc(r.phone)}<td>${esc(r.interest)}<td>${esc(r.area)}<td>${esc(r.budget)}<td>${esc(r.visit_date)}<td>${esc(r.message)}<td>${admin?`<select data-e="${r.id}">${opts(['new','contacted','visit booked','closed'],r.status)}</select>`:esc(r.status)}</tr>`).join('')}</table></div>`;
+}
+async function adminPage(edit){
+  const list=must(await db.from('properties').select('*').order('created_at',{ascending:false}));
+  const p=list.find(x=>x.id===edit)||{};
+  const field=(n,label,req='required',type='text')=>`<input name="${n}" type="${type}" ${req} placeholder="${label}" value="${esc(p[n])}">`;
+  app.innerHTML=`<h1>${edit?'Edit':'Add'} property</h1><form id="f">${field('title','Title')}<select name="category">${opts(TYPES,p.category)}</select><select name="locality">${opts(PLACES,p.locality)}</select>
+  ${field('price','Price in rupees','required','number')}${field('size','Size and facing')}${field('approval','Approval (authority and LP number)','')}${field('rera_no','Project RERA number','')}${field('map_url','Google Maps link','','url')}
+  <textarea name="description" placeholder="Description">${esc(p.description)}</textarea><label>Photos (new ones replace old) <input id="ph" type="file" accept="image/*" multiple></label>
+  <label><input type="checkbox" name="sold" ${p.sold?'checked':''}> Sold</label><button>Save property</button></form>
+  <h2>Listings</h2>${list.map(x=>`<p>${esc(x.title)} ${x.sold?'(sold)':''} <button data-edit="${x.id}">Edit</button> <button data-del="${x.id}">Delete</button></p>`).join('')}<h2>Customer enquiries</h2><button id="csv">Download as CSV</button>${await enquiries()}`;
+  $('#csv').onclick=async()=>{const rows=must(await db.from('enquiries').select('created_at,name,phone,interest,area,budget,visit_date,message,status'));if(!rows.length)return alert('No enquiries yet');
+    const cell=v=>'"'+String(v??'').replace(/^[=+\-@]/,"'$&").replace(/"/g,'""')+'"';
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+[Object.keys(rows[0]),...rows.map(Object.values)].map(r=>r.map(cell).join(',')).join('\n')],{type:'text/csv'}));a.download='enquiries.csv';a.click()};
+  onSubmit('#f',async v=>{
+    const photos=[];
+    for(const f of $('#ph').files){const name=crypto.randomUUID()+'.'+f.name.split('.').pop();must(await db.storage.from('photos').upload(name,f));photos.push(db.storage.from('photos').getPublicUrl(name).data.publicUrl)}
+    const row={...v,sold:!!v.sold,...(photos.length&&{photos})};
+    must(await(edit?db.from('properties').update(row).eq('id',edit):db.from('properties').insert(row)));adminPage()});
+  app.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>{adminPage(+b.dataset.edit);scrollTo(0,0)});
+  app.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{if(confirm('Delete this listing?')){must(await db.from('properties').delete().eq('id',b.dataset.del));adminPage()}});
+  app.querySelectorAll('[data-e]').forEach(s=>s.onchange=async()=>must(await db.from('enquiries').update({status:s.value}).eq('id',s.dataset.e)));
+}
+async function route(){
+  const h=location.hash.slice(1);
+  if(h==='logout'){await db.auth.signOut();location.hash='';if(!h)return}
+  await session();
+  if(/^p\d+$/.test(h))return detail(h.slice(1));
+  if(h==='login')return login();
+  if(h==='admin'&&admin)return adminPage();
+  if(h==='mine'&&user)return app.innerHTML='<h1>My enquiries</h1>'+await enquiries();
+  if(h==='privacy')return app.innerHTML='<h1>Privacy</h1><p>We collect your name, email, phone, property preferences and enquiry only to answer you about property. We do not sell it. It is stored with our hosting provider, Supabase. To see, correct or delete your data, or withdraw consent, call +91 70137 95769.</p>';
+  return home();
+}
+addEventListener('hashchange',route);route();
+</script></body></html>
